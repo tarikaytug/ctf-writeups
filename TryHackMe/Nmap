@@ -1,0 +1,258 @@
+# TryHackMe – Nmap
+
+## 1. Room Information
+
+- **Platform:** TryHackMe
+- **Room:** Nmap
+- **Category:** Network Scanning & Enumeration
+- **Difficulty:** Beginner
+- **Date Completed:** 30.11.2026
+- **Status:** Completed
+
+## 2. Objective
+
+The objective of this room was to understand how Nmap works and how it can be used during the reconnaissance and enumeration phases of a penetration test.
+
+The room covered different scanning techniques, port states, service discovery, firewall evasion, and the Nmap Scripting Engine (NSE).
+
+The main goal was to develop a solid understanding of network scanning and learn how to interpret Nmap results.
+
+## 3. Introduction to Nmap
+
+Nmap (Network Mapper) is an open-source network scanning tool used to discover hosts, identify open ports, detect running services, and gather information about target systems.
+
+Nmap is commonly used during the reconnaissance phase of penetration testing.
+
+A system has 65,535 TCP and UDP port numbers available. Services listen on specific ports to receive network connections.
+
+Common examples:
+
+| Port | Service |
+|---|---|
+| 21 | FTP |
+| 22 | SSH |
+| 25 | SMTP |
+| 53 | DNS |
+| 80 | HTTP |
+| 139 | NetBIOS |
+| 443 | HTTPS |
+| 445 | SMB |
+| 3306 | MySQL |
+
+## 4. Nmap Basic Commands and Options
+
+| Command / Option | Purpose |
+|---|---|
+| `nmap -sS TARGET` | TCP SYN scan |
+| `nmap -sT TARGET` | TCP Connect scan |
+| `nmap -sU TARGET` | UDP scan |
+| `nmap -sV TARGET` | Service version detection |
+| `nmap -O TARGET` | Operating system detection |
+| `nmap -v TARGET` | Increase verbosity |
+| `nmap -vv TARGET` | Increase verbosity to level 2 |
+| `nmap -A TARGET` | Aggressive scan |
+| `nmap -p 80 TARGET` | Scan a specific port |
+| `nmap -p 1-1000 TARGET` | Scan a port range |
+| `nmap -p- TARGET` | Scan all TCP ports |
+| `nmap -T5 TARGET` | Use the fastest timing template |
+| `nmap -oA output TARGET` | Save results in multiple formats |
+| `nmap -oN output.txt TARGET` | Save normal output |
+| `nmap -oG output.gnmap TARGET` | Save grepable output |
+| `nmap --script SCRIPT TARGET` | Run a specific NSE script |
+| `nmap --script vuln TARGET` | Run scripts in the vulnerability category |
+
+## 5. Port Scanning Techniques
+
+### 5.1 TCP Connect Scan
+
+```bash
+nmap -sT TARGET
+```
+
+TCP Connect scan completes the full TCP three-way handshake.
+
+The connection process:
+
+1. SYN
+2. SYN/ACK
+3. ACK
+
+If the connection is successful, Nmap identifies the port as open.
+
+This scan does not require raw packet privileges but is generally more noticeable than a SYN scan.
+
+### 5.2 TCP SYN Scan
+
+```bash
+sudo nmap -sS TARGET
+```
+
+Also known as:
+
+- Half-open scan
+- Stealth scan
+
+Unlike TCP Connect scanning, the SYN scan does not complete the entire three-way handshake.
+
+When a SYN/ACK response is received, Nmap sends an RST packet to terminate the connection attempt.
+
+Advantages:
+
+- Usually faster than TCP Connect scanning.
+- Does not establish a complete TCP connection.
+- Useful for initial port enumeration.
+
+On Linux, it generally requires root or appropriate packet-capture privileges.
+
+### 5.3 UDP Scan
+
+```bash
+sudo nmap -sU TARGET
+```
+
+UDP is a connectionless protocol and does not use the TCP three-way handshake.
+
+Nmap identifies UDP ports based on the responses it receives.
+
+Common results:
+
+- `open`: A UDP response was received.
+- `closed`: An ICMP port unreachable response was received.
+- `open|filtered`: No response was received, so Nmap cannot determine whether the port is open or filtered.
+
+UDP scans can be considerably slower than TCP scans.
+
+### 5.4 NULL, FIN and Xmas Scans
+
+These scans use different TCP flag combinations to investigate port states.
+
+| Scan Type | Command | TCP Flags |
+|---|---|---|
+| NULL Scan | `-sN` | No flags |
+| FIN Scan | `-sF` | FIN |
+| Xmas Scan | `-sX` | FIN, PSH, URG |
+
+These techniques can be useful when investigating firewall behavior.
+
+However, results are not always reliable. For example, Windows systems may respond with RST packets to malformed TCP packets regardless of whether the port is open.
+
+## 6. ICMP Network Scanning
+
+Nmap can discover live hosts using ICMP and other network probes.
+
+A ping sweep can be performed with:
+
+```bash
+nmap -sn 192.168.1.0/24
+```
+
+The `-sn` option disables port scanning and focuses on host discovery.
+
+It can be used to identify active devices within a network.
+
+## 7. Nmap Scripting Engine (NSE)
+
+NSE extends Nmap's functionality through scripts written in Lua.
+
+It can be used for service enumeration, vulnerability detection, authentication checks, and other automated tasks.
+
+Important script categories:
+
+| Category | Purpose |
+|---|---|
+| `safe` | Scripts designed to avoid harming the target |
+| `intrusive` | Scripts that may affect the target |
+| `vuln` | Vulnerability detection |
+| `exploit` | Attempts to exploit vulnerabilities |
+| `auth` | Authentication-related checks |
+| `brute` | Brute-force testing |
+| `discovery` | Additional information gathering |
+
+Examples:
+
+```bash
+nmap --script vuln TARGET
+```
+
+```bash
+nmap --script ftp-anon TARGET
+```
+
+```bash
+nmap --script-help ftp-anon
+```
+
+To search for locally installed scripts:
+
+```bash
+grep "ftp" /usr/share/nmap/scripts/script.db
+```
+
+NSE is a powerful feature, but intrusive and exploit scripts should only be used in authorized environments.
+
+## 8. Firewall Evasion
+
+Some hosts block ICMP requests, which can prevent Nmap from identifying them as online.
+
+The `-Pn` option tells Nmap to skip host discovery and treat the target as online.
+
+```bash
+nmap -Pn TARGET
+```
+
+Other options covered in this room:
+
+| Option | Purpose |
+|---|---|
+| `-f` | Fragment packets |
+| `--mtu` | Set packet fragmentation size |
+| `--scan-delay` | Add a delay between probes |
+| `--badsum` | Send packets with invalid checksums |
+
+These techniques can help investigate firewall and network filtering behavior, but they do not guarantee evasion of modern security systems.
+
+## 9. Wireshark and Packet Analysis
+
+During the practical section, I used Wireshark to observe the traffic generated by Nmap scans.
+
+I examined the TCP Connect scan against port 80 and focused on the TCP three-way handshake.
+
+This helped me understand how Nmap communicates with target ports and how different scan types generate different packet patterns.
+
+## 10. Practical Assessment
+
+The final practical section involved scanning the provided target machine and answering questions based on the results.
+
+The tasks included:
+
+- Checking whether the target responded to ICMP echo requests.
+- Performing an Xmas scan against the first 999 ports.
+- Investigating the reason reported by Nmap.
+- Performing a TCP SYN scan against the first 5000 ports.
+- Monitoring a TCP Connect scan using Wireshark.
+- Running the `ftp-anon` NSE script against the FTP service.
+
+**Note:** Exact scan results and answers should be recorded from the actual lab output.
+
+## 11. What I Learned
+
+1. How Nmap identifies hosts and open ports.
+2. The differences between TCP Connect, SYN, and UDP scans.
+3. How TCP flags affect different scanning techniques.
+4. How to interpret `open`, `closed`, `filtered`, and `open|filtered` states.
+5. How to identify services and operating system information.
+6. How to use timing and output options.
+7. How to use NSE scripts for automated enumeration.
+8. How to investigate firewall behavior using different scan techniques.
+9. How to observe scanning traffic using Wireshark.
+10. Why proper enumeration is essential before exploitation.
+
+## 12. Conclusion and Self-Assessment
+
+I successfully completed the TryHackMe Nmap room.
+
+This room provided a deeper understanding of network scanning and the different techniques available in Nmap.
+
+The most important takeaway was learning that Nmap is not simply a tool for finding open ports. It is a flexible enumeration tool that helps security professionals understand network behavior, identify services, and gather information before moving to further testing.
+
+**Next Goal:** Apply these scanning techniques during real CTF and penetration testing labs, and improve my ability to interpret scan results without relying on walkthroughs.
